@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#162936">
+<title>Оборот — личный учёт доходов и расходов</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Ccircle cx='16' cy='16' r='14' fill='%234B79B8'/%3E%3Ctext x='16' y='22' font-size='16' font-family='monospace' font-weight='700' text-anchor='middle' fill='%23FFFFFF'%3E%E2%82%BD%3C/text%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800&family=Golos+Text:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<noscript><div class="noscript">Для работы «Оборота» нужен включённый JavaScript.</div></noscript>
+
+<div class="bg" aria-hidden="true"><div class="bg-shift" id="bg-shift"></div></div>
+
+<div class="app-shell">
+<aside class="sidebar" aria-label="Навигация">
+  <a class="brand" href="#" id="brand" aria-label="Оборот — на главную">
+    <svg class="brand-logo" viewBox="0 0 32 32" aria-hidden="true">
+      <g class="logo-arrows" fill="none" stroke="#6EB2E4" stroke-width="2.4" stroke-linecap="round">
+        <path d="M26.5 12.5 A11 11 0 0 0 7 8.5"/><path d="M7 3.5 v5 h5" stroke="#8AB24C"/>
+        <path d="M5.5 19.5 A11 11 0 0 0 25 23.5"/><path d="M25 28.5 v-5 h-5" stroke="#8AB24C"/>
+      </g>
+      <text x="16" y="21.5" text-anchor="middle" font-size="13" font-weight="700" fill="#FFFFFF" font-family="'JetBrains Mono',monospace">₽</text>
+    </svg>
+    <span class="brand-name">ОБОРОТ</span>
+  </a>
+
+  <nav class="top-nav" id="top-nav" aria-label="Разделы">
+    <button class="nav-tab active" type="button" data-page="home" aria-current="page">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M3 10.5L12 3l9 7.5V21h-6v-6H9v6H3z"/></svg>
+      <span>Главная</span>
+    </button>
+    <button class="nav-tab" type="button" data-page="transactions">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></svg>
+      <span>Транзакции</span>
+      <span class="nav-badge" id="nav-tx-count">0</span>
+    </button>
+    <button class="nav-tab" type="button" data-page="analytics">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 20V10M10 20V4M16 20v-7M22 20H2"/></svg>
+      <span>Аналитика</span>
+    </button>
+  </nav>
+
+  <div class="side-period">
+    <div class="side-period-label">ПЕРИОД</div>
+    <div class="side-period-box">
+      <div class="side-period-val">
+        <span class="side-period-title">Месяц</span>
+        <b class="js-period-full">—</b>
+      </div>
+      <div class="side-period-arrows">
+        <button class="sp-btn js-p-next" type="button" aria-label="Следующий период">▲</button>
+        <button class="sp-btn js-p-prev" type="button" aria-label="Предыдущий период">▼</button>
+      </div>
+    </div>
+    <button class="side-all-btn js-p-all" type="button">Весь период</button>
+  </div>
+
+  <div class="side-actions">
+    <button id="btn-add-top" class="btn btn-primary side-add" type="button">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+      <span>+ Операция</span>
+    </button>
+    <div class="side-tools">
+      <button id="btn-sound" class="btn btn-side-ghost btn-sound" type="button" aria-pressed="true" title="Звук интерфейса">
+        <span id="sound-icon"></span><span id="sound-label">Звук вкл.</span>
+      </button>
+      <button id="btn-prd" class="btn btn-prd sm" type="button" title="Спецификация продукта (PRD)">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/></svg>
+        <span>PRD</span>
+      </button>
+    </div>
+  </div>
+</aside>
+
+<div class="app-main">
+<div class="welcome" id="welcome" hidden>
+  <svg class="icon welcome-spark" viewBox="0 0 24 24"><path d="M12 3l1.8 4.2L18 9l-4.2 1.8L12 15l-1.8-4.2L6 9l4.2-1.8L12 3z"/><path d="M19 15l.9 2.1L22 18l-2.1.9L19 21l-.9-2.1L16 18l2.1-.9L19 15z"/></svg>
+  <p>Приложение собрано по спецификации и уже работает: данные локальные, всё сохраняется. Полное описание продукта — в PRD.</p>
+  <button id="welcome-open" class="btn btn-ghost sm" type="button">Открыть PRD</button>
+  <button id="welcome-close" class="icon-btn sm" type="button" aria-label="Скрыть подсказку">
+    <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+  </button>
+</div>
+
+<main class="layout">
+
+  <!-- ═══════════ СТРАНИЦА 1: ГЛАВНАЯ ═══════════ -->
+  <section class="page" id="page-home" data-page="home" aria-label="Главная">
+    <div class="dash-top">
+      <div class="kpi-trio" aria-label="Ключевые показатели">
+        <article class="kpi-card kpi-inc reveal" style="--d:.04s">
+          <div class="kpi-label">Доходы</div>
+          <div class="kpi-val mono" id="stat-income">0 ₽</div>
+          <div class="kpi-sub" id="delta-income"></div>
+          <svg class="spark" id="spark-income" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </article>
+        <article class="kpi-card kpi-exp reveal" style="--d:.08s">
+          <div class="kpi-label">Расходы</div>
+          <div class="kpi-val mono" id="stat-expense">0 ₽</div>
+          <div class="mini-ring" id="ring-expense" aria-hidden="true"></div>
+          <div class="kpi-sub" id="delta-expense"></div>
+          <svg class="spark" id="spark-expense" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </article>
+        <article class="kpi-card kpi-bal reveal" style="--d:.12s">
+          <div class="kpi-label">Баланс</div>
+          <div class="kpi-val mono" id="stat-balance">0 ₽</div>
+          <div class="mini-ring" id="ring-balance" aria-hidden="true"></div>
+          <div class="kpi-sub" id="stat-savings"></div>
+          <svg class="spark" id="spark-balance" viewBox="0 0 120 36" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </article>
+      </div>
+
+      <div class="panel hbar-card reveal" style="--d:.16s">
+        <div class="hbar-list" id="hbar-chart"></div>
+        <div class="budget-inline">
+          <div class="budget-inline-head">
+            <span class="budget-inline-title">БЮДЖЕТ · <span id="budget-month">—</span></span>
+            <div class="budget-values mono"><b id="budget-spent">0 ₽</b><span class="budget-sep">/</span><span id="budget-limit">0 ₽</span></div>
+            <button class="icon-btn sm" id="budget-edit" type="button" title="Изменить бюджет месяца">
+              <svg class="icon" viewBox="0 0 24 24"><path d="M4 20l4-1L20 7l-3-3L5 16l-1 4z"/></svg>
+            </button>
+          </div>
+          <div class="budget-track"><div class="budget-fill" id="budget-fill"></div></div>
+          <div class="stat-sub" id="budget-note"></div>
+          <form id="budget-form" hidden>
+            <input id="budget-input" class="input mono" inputmode="numeric" aria-label="Бюджет на месяц, ₽">
+            <button class="btn btn-primary sm" type="submit">ОК</button>
+            <button class="btn btn-ghost sm" type="button" id="budget-cancel">Отмена</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <div class="home-grid">
+      <article class="panel home-card reveal" style="--d:.2s">
+        <header class="card-head">
+          <h3>РАСХОДЫ ПО КАТЕГОРИЯМ</h3>
+          <button class="link-btn" type="button" data-goto="analytics">Аналитика →</button>
+        </header>
+        <div id="home-summary" class="home-summary"></div>
+      </article>
+
+      <article class="panel home-card reveal" style="--d:.24s">
+        <header class="card-head">
+          <h3>ПОСЛЕДНИЕ ОПЕРАЦИИ</h3>
+          <button class="link-btn" type="button" data-goto="transactions">Все транзакции →</button>
+        </header>
+        <div id="home-recent" class="home-recent"></div>
+      </article>
+    </div>
+  </section>
+
+  <!-- ═══════════ СТРАНИЦА 2: ТРАНЗАКЦИИ ═══════════ -->
+  <section class="page" id="page-transactions" data-page="transactions" aria-label="Транзакции с фильтрами" hidden>
+    <div class="panel ops-panel reveal" style="--d:.08s">
+      <div class="panel-head">
+        <h2>Операции <span class="count-badge" id="ops-count">0</span></h2>
+        <div class="panel-actions">
+          <button id="btn-export" class="btn btn-ghost sm" type="button" title="Экспорт отфильтрованных в CSV">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg><span>Экспорт</span>
+          </button>
+          <div class="menu-wrap">
+            <button id="btn-menu" class="icon-btn" type="button" aria-label="Ещё действия" aria-haspopup="true">
+              <svg class="icon" viewBox="0 0 24 24" fill="currentColor" stroke="none"><circle cx="5" cy="12" r="1.8"/><circle cx="12" cy="12" r="1.8"/><circle cx="19" cy="12" r="1.8"/></svg>
+            </button>
+            <div class="dropdown" id="menu" hidden>
+              <button class="menu-item" id="menu-export-all" type="button">Экспорт всех данных (CSV)</button>
+              <button class="menu-item" id="menu-demo" type="button">Загрузить демо-данные</button>
+              <button class="menu-item danger" id="menu-clear" type="button">Очистить все данные</button>
+            </div>
+          </div>
+          <button id="btn-add" class="btn btn-primary sm" type="button">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg><span>Добавить</span>
+          </button>
+        </div>
+      </div>
+
+      <div class="toolbar">
+        <div class="search-wrap">
+          <svg class="icon" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+          <input id="search" type="text" placeholder="Поиск: название, заметка, категория…" autocomplete="off" aria-label="Поиск операций">
+          <button id="search-clear" class="icon-btn sm" type="button" aria-label="Очистить поиск" hidden>
+            <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+          </button>
+          <kbd>/</kbd>
+        </div>
+        <div class="seg" id="type-seg" role="group" aria-label="Тип операции">
+          <button class="seg-btn" type="button" data-type="all">Все</button>
+          <button class="seg-btn seg-inc" type="button" data-type="income">Доходы</button>
+          <button class="seg-btn seg-exp" type="button" data-type="expense">Расходы</button>
+        </div>
+        <label class="select-wrap" title="Сортировка">
+          <select id="sort" aria-label="Сортировка">
+            <option value="date-desc">Сначала новые</option>
+            <option value="date-asc">Сначала старые</option>
+            <option value="amount-desc">Сумма: по убыванию</option>
+            <option value="amount-asc">Сумма: по возрастанию</option>
+            <option value="category">По категории</option>
+            <option value="manual">Вручную (drag&amp;drop)</option>
+          </select>
+        </label>
+      </div>
+
+      <div class="toolbar toolbar-2">
+        <label class="select-wrap cat-select" title="Категория">
+          <span class="cat-dot" id="cat-dot"></span>
+          <select id="cat-filter" aria-label="Категория"><option value="all">Все категории</option></select>
+        </label>
+        <div class="period-nav">
+          <button id="period-prev" class="icon-btn sm" type="button" aria-label="Предыдущий период">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+          </button>
+          <div class="chips period-chips" id="period-chips"></div>
+          <button id="period-next" class="icon-btn sm" type="button" aria-label="Следующий период">
+            <svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+          </button>
+        </div>
+        <button id="filters-reset" class="link-btn" type="button" hidden>Сбросить фильтры</button>
+      </div>
+
+      <div class="views-row">
+        <span class="views-label">Виды:</span>
+        <div class="chips views-chips" id="views-chips"></div>
+        <button id="view-save" class="chip chip-add" type="button">＋ Сохранить вид</button>
+      </div>
+
+      <div class="bulk-bar" id="bulk-bar" hidden>
+        <span>Выбрано: <b id="bulk-count">0</b></span>
+        <div class="bulk-actions">
+          <button id="bulk-export" class="btn btn-ghost sm" type="button">Экспорт CSV</button>
+          <button id="bulk-delete" class="btn btn-danger sm" type="button">Удалить</button>
+          <button id="bulk-clear" class="link-btn" type="button">Снять выделение</button>
+        </div>
+      </div>
+
+      <div class="list-head">
+        <span class="lh-grip"></span>
+        <label class="check" title="Выбрать все видимые">
+          <input type="checkbox" id="check-all" aria-label="Выбрать все видимые операции"><span></span>
+        </label>
+        <span class="lh-icon"></span>
+        <span class="lh-title">Операция</span>
+        <button class="lh-sort" id="lh-date" type="button">Дата <span class="sort-ind"></span></button>
+        <button class="lh-sort lh-amount" id="lh-amount" type="button">Сумма <span class="sort-ind"></span></button>
+        <span class="lh-actions"></span>
+      </div>
+
+      <div class="tx-scroll" id="tx-scroll">
+        <div id="tx-list" class="boot" role="list"></div>
+        <div class="empty" id="empty" hidden></div>
+      </div>
+
+      <div class="panel-foot">
+        <span id="foot-count"></span>
+        <span id="foot-net" class="mono"></span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══════════ СТРАНИЦА 3: АНАЛИТИКА ═══════════ -->
+  <section class="page" id="page-analytics" data-page="analytics" aria-label="Аналитика" hidden>
+    <div class="page-head">
+      <div>
+        <h1 class="page-title">Аналитика</h1>
+        <p class="page-sub">Денежный поток, структура по категориям и регулярные платежи</p>
+      </div>
+      <div class="page-period">
+        <button class="icon-btn sm js-p-prev" type="button" aria-label="Предыдущий период">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+        </button>
+        <span class="period-pill mono js-period-full">—</span>
+        <button class="icon-btn sm js-p-next" type="button" aria-label="Следующий период">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+        </button>
+        <button class="btn btn-ghost sm js-p-all" type="button">Весь период</button>
+      </div>
+    </div>
+
+    <div class="analytics-page">
+      <article class="panel chart-card cashflow-card reveal" style="--d:.3s">
+        <header class="card-head"><h3>Денежный поток</h3><span class="card-sub" id="cashflow-sub"></span></header>
+        <div class="chart-wrap" id="cashflow-wrap">
+          <svg id="cashflow" viewBox="0 0 560 240" role="img" aria-label="Доходы и расходы по месяцам"></svg>
+          <div class="chart-tip" id="cashflow-tip" hidden></div>
+        </div>
+        <div class="legend-row">
+          <span class="lg"><i class="lg-dot" style="background:#4B79B8"></i>Доходы</span>
+          <span class="lg"><i class="lg-dot" style="background:#BA4A48"></i>Расходы</span>
+          <span class="lg"><i class="lg-dot" style="background:#8AB24C;border-radius:50%"></i>Баланс</span>
+          <span class="lg lg-hint">клик по столбцу — открыть месяц</span>
+        </div>
+      </article>
+
+      <article class="panel chart-card donut-card reveal" style="--d:.36s">
+        <header class="card-head">
+          <h3 id="donut-title">Структура расходов</h3>
+          <div class="seg seg-mini" id="donut-seg" role="group" aria-label="Тип структуры">
+            <button class="seg-btn" type="button" data-mode="expense">Расходы</button>
+            <button class="seg-btn" type="button" data-mode="income">Доходы</button>
+          </div>
+        </header>
+        <div class="donut-flex">
+          <div class="donut-wrap">
+            <svg id="donut" viewBox="0 0 200 200" role="img" aria-label="Структура по категориям"></svg>
+            <div class="donut-center"><b id="donut-total" class="mono">0 ₽</b><span id="donut-label">всего</span></div>
+          </div>
+        </div>
+        <div class="donut-legend" id="donut-legend"></div>
+      </article>
+
+      <article class="panel subs-card reveal" style="--d:.42s">
+        <header class="card-head"><h3>Подписки и регулярные</h3><span class="count-badge" id="subs-count">0</span></header>
+        <div class="subs-total"><b id="subs-total" class="mono">0 ₽</b><span>в месяц</span></div>
+        <div id="subs-list"></div>
+        <button id="subs-more" class="link-btn" type="button" hidden></button>
+      </article>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span class="footer-note">🔒 Данные хранятся локально в браузере и никуда не отправляются · Оборот v1.0 · <span id="year"></span></span>
+  <span class="footer-hotkeys"><kbd>N</kbd> новая операция · <kbd>/</kbd> поиск · <kbd>Esc</kbd> закрыть · <kbd>←</kbd><kbd>→</kbd> в карточке</span>
+  <button id="footer-prd" class="link-btn" type="button">PRD · спецификация продукта</button>
+</footer>
+</div>
+</div>
+
+<button class="fab" id="fab" type="button" aria-label="Добавить операцию">
+  <svg class="icon" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg>
+</button>
+
+<!-- ═══════════ ДЕТАЛЬНАЯ КАРТОЧКА ═══════════ -->
+<div class="scrim" id="drawer-scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-hidden="true" aria-label="Детали операции">
+  <div class="drawer-head">
+    <span class="dw-badge" id="dw-type">—</span>
+    <div class="drawer-nav">
+      <button id="dw-prev" class="icon-btn sm" type="button" aria-label="Предыдущая операция">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></svg>
+      </button>
+      <button id="dw-next" class="icon-btn sm" type="button" aria-label="Следующая операция">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+      <button id="dw-close" class="icon-btn" type="button" aria-label="Закрыть">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+  </div>
+  <div class="drawer-body">
+    <div class="dw-amount mono" id="dw-amount">—</div>
+    <h3 class="dw-title" id="dw-title">—</h3>
+    <div class="dw-rows">
+      <div class="dw-row"><span class="dw-label">Категория</span><span class="dw-val" id="dw-cat">—</span></div>
+      <div class="dw-row"><span class="dw-label">Дата</span><span class="dw-val" id="dw-date">—</span></div>
+      <div class="dw-row" id="dw-rec" hidden><span class="dw-label">Регулярность</span><span class="dw-val">↻ повторяется ежемесячно</span></div>
+    </div>
+    <div class="dw-note-wrap" id="dw-note-wrap" hidden>
+      <span class="dw-label">Заметка</span>
+      <p class="dw-note" id="dw-note"></p>
+    </div>
+    <p class="dw-meta" id="dw-meta"></p>
+  </div>
+  <div class="drawer-actions">
+    <button id="dw-edit" class="btn btn-primary" type="button">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 20l4-1L20 7l-3-3L5 16l-1 4z"/></svg>Редактировать
+    </button>
+    <button id="dw-dup" class="btn btn-ghost" type="button">
+      <svg class="icon" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h10"/></svg>Дублировать
+    </button>
+    <button id="dw-del" class="btn btn-danger" type="button">
+      <svg class="icon" viewBox="0 0 24 24"><path d="M4 7h16M9 7V5h6v2M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg>Удалить
+    </button>
+  </div>
+</aside>
+
+<!-- ═══════════ ФОРМА ОПЕРАЦИИ ═══════════ -->
+<dialog id="tx-modal" class="modal">
+  <form id="tx-form" class="modal-card" novalidate>
+    <div class="modal-head">
+      <h3 id="tx-modal-title">Новая операция</h3>
+      <button id="tx-close" class="icon-btn" type="button" aria-label="Закрыть">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="seg seg-type" id="f-type-seg" role="group" aria-label="Тип">
+        <button class="seg-btn seg-exp" type="button" data-t="expense">↘ Расход</button>
+        <button class="seg-btn seg-inc" type="button" data-t="income">↗ Доход</button>
+      </div>
+      <div class="field">
+        <label class="field-label" for="f-amount">Сумма</label>
+        <div class="amt-wrap">
+          <input id="f-amount" class="input mono" type="text" inputmode="decimal" placeholder="0" autocomplete="off">
+          <span class="amt-cur">₽</span>
+        </div>
+        <div class="amt-chips">
+          <button class="amt-chip" type="button" data-add="100">+100</button>
+          <button class="amt-chip" type="button" data-add="500">+500</button>
+          <button class="amt-chip" type="button" data-add="1000">+1 000</button>
+          <button class="amt-chip" type="button" data-add="5000">+5 000</button>
+        </div>
+        <span class="field-error" id="e-amount"></span>
+      </div>
+      <div class="field">
+        <label class="field-label" for="f-title">Название</label>
+        <input id="f-title" class="input" type="text" maxlength="80" placeholder="Например: Продукты · Пятёрочка" list="titles-list" autocomplete="off">
+        <datalist id="titles-list"></datalist>
+        <span class="field-error" id="e-title"></span>
+      </div>
+      <div class="field">
+        <span class="field-label">Категория</span>
+        <div class="cat-grid" id="f-cats" role="group" aria-label="Категория"></div>
+        <span class="field-error" id="e-cat"></span>
+      </div>
+      <div class="form-row">
+        <div class="field">
+          <label class="field-label" for="f-date">Дата</label>
+          <input id="f-date" class="input mono" type="date" min="2000-01-01" max="2100-12-31">
+          <div class="amt-chips">
+            <button class="amt-chip date-chip" type="button" data-day="0">Сегодня</button>
+            <button class="amt-chip date-chip" type="button" data-day="-1">Вчера</button>
+          </div>
+          <span class="field-error" id="e-date"></span>
+        </div>
+        <div class="field field-rec">
+          <span class="field-label">Регулярный платёж</span>
+          <label class="switch">
+            <input type="checkbox" id="f-recurring">
+            <span class="track"><span class="knob"></span></span>
+            <span class="switch-text">повторяется ежемесячно</span>
+          </label>
+        </div>
+      </div>
+      <div class="field">
+        <label class="field-label" for="f-note">Заметка <i>(необязательно)</i></label>
+        <textarea id="f-note" class="input" rows="2" maxlength="200" placeholder="Детали, теги, участники…"></textarea>
+      </div>
+    </div>
+    <div class="modal-foot">
+      <button id="f-cancel" class="btn btn-ghost" type="button">Отмена</button>
+      <button id="f-submit" class="btn btn-primary btn-submit" type="submit">Добавить расход</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ═══════════ СОХРАНЕНИЕ ВИДА ═══════════ -->
+<dialog id="view-modal" class="modal modal-sm">
+  <form id="view-form" class="modal-card" novalidate>
+    <div class="modal-head">
+      <h3>Сохранить текущий вид</h3>
+      <button id="view-close" class="icon-btn" type="button" aria-label="Закрыть">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="field">
+        <label class="field-label" for="v-name">Название вида</label>
+        <input id="v-name" class="input" type="text" maxlength="40" autocomplete="off">
+        <span class="field-error" id="e-vname"></span>
+      </div>
+      <p class="v-summary" id="v-summary"></p>
+    </div>
+    <div class="modal-foot">
+      <button id="v-cancel" class="btn btn-ghost" type="button">Отмена</button>
+      <button id="v-submit" class="btn btn-primary" type="submit">Сохранить вид</button>
+    </div>
+  </form>
+</dialog>
+
+<!-- ═══════════ PRD ═══════════ -->
+<dialog id="prd-modal" class="modal modal-prd">
+  <div class="modal-card">
+    <div class="modal-head prd-head">
+      <div class="prd-head-title">
+        <svg class="icon" viewBox="0 0 24 24"><path d="M6 2h8l5 5v15H6z"/><path d="M14 2v6h6M9 13h7M9 17h5"/></svg>
+        <h3>PRD · «Оборот» v1.0</h3>
+        <span class="badge-ok">✓ реализовано в этом приложении</span>
+      </div>
+      <div class="prd-head-actions">
+        <button id="prd-download" class="btn btn-ghost sm" type="button">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></svg>Скачать .md
+        </button>
+        <button id="prd-close" class="icon-btn" type="button" aria-label="Закрыть">
+          <svg class="icon" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="prd-toc" aria-label="Разделы PRD">
+      <button class="chip" type="button" data-target="prd-1">Обзор</button>
+      <button class="chip" type="button" data-target="prd-2">Цели</button>
+      <button class="chip" type="button" data-target="prd-3">Аудитория</button>
+      <button class="chip" type="button" data-target="prd-4">Требования</button>
+      <button class="chip" type="button" data-target="prd-5">Данные</button>
+      <button class="chip" type="button" data-target="prd-6">Категории</button>
+      <button class="chip" type="button" data-target="prd-7">UX</button>
+      <button class="chip" type="button" data-target="prd-8">NFR</button>
+      <button class="chip" type="button" data-target="prd-9">Ограничения</button>
+      <button class="chip" type="button" data-target="prd-10">Roadmap</button>
+      <button class="chip" type="button" data-target="prd-11">Приёмка</button>
+    </nav>
+    <div class="modal-body prd-body" id="prd-body">
+
+      <section class="prd-section" id="prd-1">
+        <h4><span class="prd-num">01</span>Обзор продукта</h4>
+        <p><b>«Оборот»</b> — веб-приложение для личного учёта доходов и расходов с ручным вводом данных. Отвечает на три вопроса: <i>сколько пришло, сколько ушло, куда именно ушло</i> — за месяц и за всё время.</p>
+        <p><b>Проблема.</b> Банковские приложения показывают только часть картины (наличные, несколько банков, переводы), а таблицы требуют дисциплины и не дают наглядности. Подписки, коммуналка и аренда «размазаны» по выпискам.</p>
+        <p><b>Решение.</b> Быстрый ручной ввод операций с категориями, мгновенная сводка периода, графики потока и структуры, контроль бюджета месяца и отдельная панель регулярных платежей. Всё работает офлайн, данные не покидают устройство.</p>
+        <p><b>Форм-фактор.</b> Три статических файла — <code>index.html</code>, <code>styles.css</code>, <code>app.js</code>. Без сборки, без бэкенда, без обязательных зависимостей. Хранилище — <code>localStorage</code>.</p>
+      </section>
+
+      <section class="prd-section" id="prd-2">
+        <h4><span class="prd-num">02</span>Цели и метрики успеха</h4>
+        <ul class="prd-list">
+          <li><b>Скорость ввода:</b> операция добавляется ≤ 10 секунд и ≤ 4 действия (открыть → сумма → название/категория → сохранить).</li>
+          <li><b>Читаемость:</b> состояние месяца (доход, расход, баланс, бюджет) считывается с первого экрана без скролла на 1440×900.</li>
+          <li><b>Надёжность:</b> 0 ошибок в консоли при полном сценарии; данные переживают перезагрузку вкладки.</li>
+          <li><b>Обратимость:</b> любое удаление отменяется одним кликом в течение 5 секунд.</li>
+          <li><b>Производительность:</b> плавные 60 fps при 1 000+ операций; мгновенный отклик фильтров.</li>
+        </ul>
+      </section>
+
+      <section class="prd-section" id="prd-3">
+        <h4><span class="prd-num">03</span>Аудитория и сценарии</h4>
+        <p><b>Персонажи.</b> Аня, 27, маркетолог — теряет деньги на подписках и кафе, хочет видеть «утечки». Дмитрий, 34, фрилансер — нерегулярные доходы, планирует расходы от крупных поступлений. Семья Ивановых — аренда, коммуналка, продукты; держит бюджет месяца.</p>
+        <ul class="prd-list">
+          <li>Как пользователь, я добавляю расход «Продукты · Пятёрочка, 1 840 ₽» за 10 секунд и сразу вижу новый баланс.</li>
+          <li>Как пользователь, я отмечаю аренду и подписки регулярными и вижу их общую нагрузку в месяц.</li>
+          <li>Как пользователь, я кликаю сегмент «Подписки» на диаграмме и получаю отфильтрованный список.</li>
+          <li>Как пользователь, я удаляю 5 ошибочных записей массово и возвращаю их кнопкой «Отменить».</li>
+          <li>Как пользователь, я сохраняю вид «Расходы · Продукты» и открываю его одним кликом позже.</li>
+          <li>Как пользователь, я выгружаю месяц в CSV и открываю его в Excel с корректной кириллицей.</li>
+        </ul>
+      </section>
+
+      <section class="prd-section" id="prd-4">
+        <h4><span class="prd-num">04</span>Функциональные требования</h4>
+        <div class="prd-table-wrap"><table class="prd-table">
+          <thead><tr><th>№</th><th>Требование</th><th>Приоритет</th><th>Статус</th></tr></thead>
+          <tbody>
+            <tr><td>FR-01</td><td>Ручное добавление операции: тип, сумма, категория, дата, название, заметка, флаг регулярности; валидация полей</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-02</td><td>Редактирование, дублирование и удаление любой операции; детальная карточка (drawer) с навигацией ←/→</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-03</td><td>Отмена удаления (undo) — одиночного, массового, полного сброса и замены демо-данными</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-04</td><td>Категории расходов: аренда, коммуналка, продукты, подписки, транспорт, кафе, здоровье, развлечения, прочее</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-05</td><td>Категории доходов: зарплата, подработка, премия, инвестиции, подарки, прочее</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-06</td><td>Сводка периода: доходы, расходы, баланс, норма сбережений, динамика к прошлому месяцу, спарклайны</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-07</td><td>Живой поиск (название/заметка/категория), фильтры тип+категория+месяц, сортировка по дате/сумме/категории/вручную</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-08</td><td>Графики: денежный поток по месяцам (клик = переход в месяц), кольцевая структура расходов/доходов (клик = фильтр)</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-09</td><td>Бюджет месяца: редактируемый лимит, прогресс, остаток, предупреждение и состояние превышения</td><td><span class="prio p1">P1</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-10</td><td>Регулярные платежи: флаг в операции, панель «Подписки и регулярные» с суммой в месяц</td><td><span class="prio p1">P1</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-11</td><td>Массовые операции: чекбоксы, «выбрать все видимые», удаление и экспорт выбранных</td><td><span class="prio p1">P1</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-12</td><td>Сохранённые виды — именованные наборы фильтров и сортировки, применяются одним кликом</td><td><span class="prio p1">P1</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-13</td><td>Ручной порядок операций перетаскиванием (мышь и touch), порядок сохраняется</td><td><span class="prio p2">P2</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-14</td><td>Экспорт CSV: отфильтрованные / все / выбранные; BOM и «;» для Excel, корректная кириллица</td><td><span class="prio p1">P1</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-15</td><td>Локальное хранение, демо-данные при первом запуске, повторная загрузка демо, полный сброс</td><td><span class="prio p0">P0</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-16</td><td>Звуковой отклик действий (доход/расход/undo), включён по умолчанию, один видимый выключатель в шапке</td><td><span class="prio p2">P2</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+            <tr><td>FR-17</td><td>Горячие клавиши: N — новая операция, / — поиск, Esc — закрыть/снять выделение, ←/→ — навигация в карточке</td><td><span class="prio p2">P2</span></td><td><span class="badge-ok">✓ v1.0</span></td></tr>
+          </tbody>
+        </table></div>
+      </section>
+
+      <section class="prd-section" id="prd-5">
+        <h4><span class="prd-num">05</span>Модель данных</h4>
+        <div class="prd-table-wrap"><table class="prd-table">
+          <thead><tr><th>Поле</th><th>Тип</th><th>Описание</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>string</td><td>Уникальный идентификатор</td></tr>
+            <tr><td><code>type</code></td><td>'income' | 'expense'</td><td>Тип операции</td></tr>
+            <tr><td><code>amount</code></td><td>number &gt; 0</td><td>Сумма в рублях, до 2 знаков</td></tr>
+            <tr><td><code>categoryId</code></td><td>string</td><td>Ссылка на категорию своего типа</td></tr>
+            <tr><td><code>title</code></td><td>string ≤ 80</td><td>Название операции</td></tr>
+            <tr><td><code>note</code></td><td>string ≤ 200</td><td>Заметка (необязательно)</td></tr>
+            <tr><td><code>date</code></td><td>YYYY-MM-DD</td><td>Дата операции</td></tr>
+            <tr><td><code>recurring</code></td><td>boolean</td><td>Регулярный ежемесячный платёж</td></tr>
+            <tr><td><code>createdAt / updatedAt</code></td><td>ISO 8601</td><td>Служебные отметки времени</td></tr>
+          </tbody>
+        </table></div>
+        <p>Дополнительно хранятся: <code>manualOrder</code> (порядок id для ручной сортировки), <code>views[]</code> ({id, name, filters:{period, type, cat, q, sort}}), <code>budget</code> (лимит месяца), <code>sound</code>, <code>sort</code>. Ключ хранилища — <code>oborot-v1</code>. Запись дебаунсится (150 мс) и дублируется на <code>beforeunload</code>.</p>
+      </section>
+
+      <section class="prd-section" id="prd-6">
+        <h4><span class="prd-num">06</span>Категории</h4>
+        <p><b>Расходы (9):</b> 🏠 Аренда · 💡 Коммуналка · 🛒 Продукты · 🔁 Подписки · 🚇 Транспорт · ☕ Кафе и рестораны · 💊 Здоровье · 🎬 Развлечения · 📦 Прочее.</p>
+        <p><b>Доходы (6):</b> 💼 Зарплата · 💻 Подработка · 🎯 Премия · 📈 Инвестиции · 🎁 Подарки · 🧾 Прочее.</p>
+        <p>Каждая категория имеет собственный цвет и иконку; цвет используется в списке, фильтрах, диаграммах и карточке операции. Категории фиксированы в v1 (расширение — v1.1).</p>
+      </section>
+
+      <section class="prd-section" id="prd-7">
+        <h4><span class="prd-num">07</span>UX-требования и состояния</h4>
+        <ul class="prd-list">
+          <li><b>Оптимистичные обновления:</b> каждая мутация мгновенно отражается в списке, сводке и графиках; новая запись подсвечивается и попадает в видимую область (фильтры при необходимости корректируются).</li>
+          <li><b>Пустые состояния:</b> «нет данных вообще» (CTA: добавить / загрузить демо) и «ничего не найдено» (CTA: сбросить фильтры) — раздельные.</li>
+          <li><b>Ошибки:</b> инлайн-валидация формы (сумма &gt; 0, название, дата, категория), недоступное хранилище — предупреждение, работа продолжается в памяти.</li>
+          <li><b>Undo:</b> тост с кнопкой «Отменить», 5 секунд, пауза при наведении; восстановление точного порядка записей.</li>
+          <li><b>Группировка:</b> при сортировке по дате список группируется по дням («Сегодня», «Вчера») с итогом дня.</li>
+          <li><b>Адаптив:</b> ≥ 360 px без горизонтального скролла; на мобильных — FAB добавления, карточка на весь экран.</li>
+          <li><b>Доступность:</b> контраст AA, фокус-стили, aria-атрибуты диалогов, навигация с клавиатуры, <code>prefers-reduced-motion</code>.</li>
+        </ul>
+      </section>
+
+      <section class="prd-section" id="prd-8">
+        <h4><span class="prd-num">08</span>Нефункциональные требования</h4>
+        <ul class="prd-list">
+          <li><b>Архитектура:</b> ровно 3 файла, ванильный JS без фреймворков; шрифты Google Fonts с системными фолбэками (офлайн деградация без потери функций).</li>
+          <li><b>Приватность:</b> нулевые сетевые запросы с данными; всё в localStorage устройства.</li>
+          <li><b>Производительность:</b> графики — инлайн-SVG (без canvas-перерисовок), делегирование событий, дебаунс поиска и записи, анимации на transform/opacity.</li>
+          <li><b>Совместимость:</b> актуальные Chrome, Edge, Firefox, Safari; тач-перетаскивание на мобильных.</li>
+          <li><b>Ёмкость:</b> комфортная работа до ~10 000 операций в пределах квоты localStorage (~5 МБ).</li>
+        </ul>
+      </section>
+
+      <section class="prd-section" id="prd-9">
+        <h4><span class="prd-num">09</span>Ограничения v1</h4>
+        <ul class="prd-list">
+          <li>Одна валюта — рубль (₽). Без конвертации.</li>
+          <li>Без облачной синхронизации и мультиустройства; без импорта CSV.</li>
+          <li>Регулярные платежи не создаются автоматически: флаг + панель нагрузки, дублирование вручную в один клик.</li>
+          <li>Без пароля/шифрования — приватность обеспечивается локальностью данных.</li>
+        </ul>
+      </section>
+
+      <section class="prd-section" id="prd-10">
+        <h4><span class="prd-num">10</span>Roadmap</h4>
+        <p><b>v1.1:</b> импорт CSV с маппингом колонок · автоповтор регулярных платежей · фильтр по диапазону сумм и произвольным датам · пользовательские категории.</p>
+        <p><b>v2.0:</b> мультивалютность · цели накопления с прогрессом · PWA (установка, офлайн-кэш) · опциональная синхронизация · светлая тема.</p>
+      </section>
+
+      <section class="prd-section" id="prd-11">
+        <h4><span class="prd-num">11</span>Критерии приёмки</h4>
+        <ul class="prd-list prd-check">
+          <li>Добавление расхода уменьшает баланс и обновляет обе диаграммы без перезагрузки.</li>
+          <li>Удаление (одиночное и массовое) отменяется кнопкой «Отменить», записи и порядок восстанавливаются.</li>
+          <li>Поиск «аренда» находит записи; фильтры и сортировки комбинируются; сохранённый вид воспроизводит их точно.</li>
+          <li>Перетаскивание меняет порядок, сортировка переключается в «Вручную», порядок переживает перезагрузку.</li>
+          <li>Экспорт CSV открывается в Excel с корректной кириллицей и разделителем «;».</li>
+          <li>Перезагрузка страницы сохраняет все данные, бюджет, виды и настройку звука.</li>
+          <li>360 px: нет горизонтального скролла, все контролы досягаемы; консоль без ошибок на полном сценарии.</li>
+        </ul>
+      </section>
+
+    </div>
+  </div>
+</dialog>
+
+<div class="scrim modal-scrim" id="modal-scrim" hidden></div>
+<div class="toasts" id="toasts" role="status" aria-live="polite"></div>
+
+<script src="app.js"></script>
+</body>
+</html>
