@@ -3,3 +3,7 @@ oborot.db-shm
 oborot.db-wal
 node_modules/
 .env
+.vercel
+
+.vercel
+.env*
