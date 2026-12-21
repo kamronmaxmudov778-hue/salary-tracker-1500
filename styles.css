@@ -560,6 +560,27 @@ textarea.input{resize:vertical;min-height:66px}
 body.ready .reveal{opacity:1;transform:none;transition:opacity .25s var(--ease),transform .25s var(--ease);transition-delay:calc(var(--d,0s) * .35)}
 @keyframes fadeUp{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
 
+/* ── экран входа / регистрации ── */
+.auth-screen{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px 14px}
+.auth-card{width:min(420px,100%);background:#fff;border-radius:16px;box-shadow:0 24px 60px rgba(10,25,35,.28);overflow:hidden;border:1px solid rgba(255,255,255,.85)}
+.auth-head{background:var(--sidebar);color:#fff;padding:20px 22px}
+.auth-brand{display:flex;align-items:center;gap:12px}
+.auth-sub{font-size:12.5px;color:#9FB6C4;margin-top:2px}
+.auth-body{padding:20px 22px 22px}
+.auth-error{margin-bottom:12px;padding:9px 12px;border-radius:8px;background:#FDECEC;border:1px solid #E5A5A4;color:var(--red-hot);font-size:13px;font-weight:600}
+.auth-submit{width:100%;justify-content:center;padding:11px 16px;font-size:14.5px;margin-top:4px}
+
+/* ── профиль пользователя в сайдбаре ── */
+.side-user{display:flex;align-items:center;gap:9px;padding:8px 9px;border-radius:10px;
+  background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.12)}
+.user-avatar{width:32px;height:32px;border-radius:50%;background:var(--blue);color:#fff;
+  font-weight:800;font-size:13px;display:flex;align-items:center;justify-content:center;flex:none;text-transform:uppercase}
+.user-meta{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.25}
+.user-meta b{font-size:12.5px;color:#fff;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.user-meta span{font-size:11px;color:#9FB6C4;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.side-logout{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.22);color:#DCE7EE;flex:none}
+.side-logout:hover{background:rgba(186,74,72,.3);border-color:#E5A5A4;color:#fff}
+
 /* ── адаптив ── */
 @media (max-width:1100px){
   .dash-top{grid-template-columns:1fr}
@@ -574,6 +595,8 @@ body.ready .reveal{opacity:1;transform:none;transition:opacity .25s var(--ease),
   .nav-tab{flex:1;justify-content:center;padding:8px 10px}
   .side-period{display:none}
   .side-actions{margin-top:0;padding-top:0;border-top:none;flex-direction:row;align-items:center}
+  .side-user{padding:4px 6px}
+  .user-meta{display:none}
   .side-add{width:auto}
   .home-grid,.analytics-page{grid-template-columns:1fr}
 }

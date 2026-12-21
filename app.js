@@ -115,24 +115,62 @@ EXPENSE_CATS.forEach(c => CAT_MAP[c.id] = { ...c, type: 'expense' });
 INCOME_CATS.forEach(c => CAT_MAP[c.id] = { ...c, type: 'income' });
 const catOf = id => CAT_MAP[id] || { id, name: 'Без категории', icon: '❔', color: '#93A8B3', type: 'expense' };
 
-/* ───────────────────────── хранилище ───────────────────────── */
+/* ───────────────────────── хранилище и авторизация (Turso/SQLite API + localStorage) ───────────────────────── */
 const KEY = 'oborot-v1';
+const USE_API = location.protocol.startsWith('http');
 let storageOK = true;
+let currentUser = null;
+let authMode = 'login';
+
+const storageKey = () => (currentUser ? `${KEY}:${currentUser.id}` : KEY);
+
+function serializeState() {
+  return JSON.stringify({
+    tx: state.tx, manualOrder: state.manualOrder, views: state.views,
+    budget: state.budget, sound: state.sound, sort: state.ui.sort, welcomeSeen: state.welcomeSeen
+  });
+}
 function loadStored() {
-  try { const raw = localStorage.getItem(KEY); return raw ? JSON.parse(raw) : null; }
+  try { const raw = localStorage.getItem(storageKey()); return raw ? JSON.parse(raw) : null; }
   catch (e) { storageOK = false; return null; }
 }
-function saveNow() {
+async function fetchCurrentUser() {
+  if (!USE_API) return null;
   try {
-    localStorage.setItem(KEY, JSON.stringify({
-      tx: state.tx, manualOrder: state.manualOrder, views: state.views,
-      budget: state.budget, sound: state.sound, sort: state.ui.sort, welcomeSeen: state.welcomeSeen
-    }));
-  } catch (e) {
+    const res = await fetch('/api/auth/me', { cache: 'no-store' });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && data.user ? data.user : null;
+  } catch (e) { return null; }
+}
+async function loadFromServer() {
+  if (!USE_API || !currentUser) return null;
+  try {
+    const res = await fetch('/api/state', { cache: 'no-store' });
+    if (res.status === 401) { showAuthScreen('login'); return null; }
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data && data.state ? data.state : null;
+  } catch (e) { return null; }
+}
+function saveNow() {
+  if (USE_API && !currentUser) return Promise.resolve();
+  const payload = serializeState();
+  try { localStorage.setItem(storageKey(), payload); }
+  catch (e) {
     if (storageOK) { storageOK = false; toast('Хранилище недоступно — данные живут только до перезагрузки.', { kind: 'warning', duration: 8000 }); }
   }
+  if (USE_API && currentUser) {
+    return fetch('/api/state', {
+      method: 'PUT',
+      headers: { 'Content-Type': 'application/json' },
+      body: payload
+    }).catch(() => {});
+  }
+  return Promise.resolve();
 }
-const save = debounce(saveNow, 150);
+let saveTimer = null;
+const save = () => { clearTimeout(saveTimer); saveTimer = setTimeout(() => { saveTimer = null; saveNow(); }, 150); };
 
 /* ───────────────────────── демо-данные ───────────────────────── */
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0;
@@ -1472,6 +1510,7 @@ function bind() {
   /* клавиатура */
   document.addEventListener('keydown', e => {
     const typing = /^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName);
+    if (!$('auth-screen').hidden) return;
     const dlgOpen = [txModal, viewModal, prdModal].some(d => d.hasAttribute('open'));
     if (e.key === 'Escape') {
       if (drag) { dragCancel(); return; }
@@ -1505,13 +1544,116 @@ function bind() {
 
   window.addEventListener('resize', () => { if (drag) dragCancel(); $('menu').hidden = true; });
   window.addEventListener('beforeunload', saveNow);
+
+  /* авторизация */
+  $('auth-tabs').addEventListener('click', e => {
+    const b = e.target.closest('[data-auth-mode]');
+    if (b) setAuthMode(b.dataset.authMode);
+  });
+  $('auth-form').addEventListener('submit', submitAuth);
+  $('btn-logout').addEventListener('click', logout);
 }
 
-/* ───────────────────────── инициализация ───────────────────────── */
-function init() {
-  [txModal, viewModal, prdModal].forEach(patchDialog);
+/* ───────────────────────── авторизация и старт ───────────────────────── */
+function setAuthMode(mode) {
+  authMode = mode === 'register' ? 'register' : 'login';
+  $('auth-tabs').querySelectorAll('.seg-btn').forEach(b => b.classList.toggle('active', b.dataset.authMode === authMode));
+  $('auth-name-wrap').hidden = authMode !== 'register';
+  $('auth-pass').setAttribute('autocomplete', authMode === 'register' ? 'new-password' : 'current-password');
+  $('auth-submit').textContent = authMode === 'register' ? 'Создать аккаунт' : 'Войти';
+  $('auth-error').hidden = true;
+}
 
-  const stored = loadStored();
+function showAuthScreen(mode = 'login') {
+  setAuthMode(mode);
+  $('app-shell').hidden = true;
+  $('auth-screen').hidden = false;
+  $('auth-pass').value = '';
+  setTimeout(() => $('auth-user').focus(), 40);
+}
+
+async function submitAuth(e) {
+  e.preventDefault();
+  const username = $('auth-user').value.trim();
+  const password = $('auth-pass').value;
+  const displayName = $('auth-name').value.trim();
+  const errEl = $('auth-error');
+  errEl.hidden = true;
+
+  if (username.length < 3) {
+    errEl.textContent = 'Логин должен быть минимум 3 символа';
+    errEl.hidden = false;
+    $('auth-user').focus();
+    return;
+  }
+  if (password.length < 4) {
+    errEl.textContent = 'Пароль должен быть минимум 4 символа';
+    errEl.hidden = false;
+    $('auth-pass').focus();
+    return;
+  }
+
+  const btn = $('auth-submit');
+  btn.disabled = true;
+  try {
+    const endpoint = authMode === 'register' ? '/api/auth/register' : '/api/auth/login';
+    const res = await fetch(endpoint, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ username, password, displayName })
+    });
+    const data = await res.json().catch(() => ({}));
+    if (!res.ok || !data.user) {
+      errEl.textContent = data.error || 'Ошибка авторизации';
+      errEl.hidden = false;
+      sfx.err();
+      return;
+    }
+    sfx.undo();
+    await enterApp(data.user);
+  } catch {
+    errEl.textContent = 'Не удалось подключиться к серверу';
+    errEl.hidden = false;
+    sfx.err();
+  } finally {
+    btn.disabled = false;
+  }
+}
+
+async function logout() {
+  if ($('drawer').classList.contains('open')) closeDrawer();
+  if (saveTimer) { clearTimeout(saveTimer); saveTimer = null; }
+  await saveNow();
+  try { await fetch('/api/auth/logout', { method: 'POST' }); } catch {}
+  currentUser = null;
+  state.tx = [];
+  state.manualOrder = [];
+  state.ui.selected.clear();
+  state.ui.q = '';
+  state.ui.cat = 'all';
+  state.ui.type = 'all';
+  $('side-user').hidden = true;
+  sfx.close();
+  showAuthScreen('login');
+}
+
+async function enterApp(user) {
+  currentUser = user || null;
+  $('auth-screen').hidden = true;
+  $('app-shell').hidden = false;
+
+  if (currentUser) {
+    const name = currentUser.displayName || currentUser.username;
+    $('user-avatar').textContent = name.charAt(0).toUpperCase();
+    $('user-display').textContent = name;
+    $('user-handle').textContent = '@' + currentUser.username;
+    $('side-user').hidden = false;
+  } else {
+    $('side-user').hidden = true;
+  }
+
+  const serverStored = await loadFromServer();
+  const stored = serverStored || loadStored();
   if (stored && Array.isArray(stored.tx)) {
     state.tx = stored.tx.filter(t => t && t.id && CAT_MAP[t.categoryId]);
     state.manualOrder = Array.isArray(stored.manualOrder) ? stored.manualOrder : [];
@@ -1520,15 +1662,26 @@ function init() {
     state.sound = stored.sound !== false;
     state.welcomeSeen = !!stored.welcomeSeen;
     state.ui.sort = ['date-desc','date-asc','amount-desc','amount-asc','category','manual'].includes(stored.sort) ? stored.sort : 'date-desc';
+    if (USE_API && !serverStored) await saveNow();
   } else {
     state.tx = buildSeed();
     state.manualOrder = [...state.tx].sort((a, b) => b.date.localeCompare(a.date) || b.createdAt.localeCompare(a.createdAt)).map(t => t.id);
     state.views = defaultViews();
-    saveNow();
+    await saveNow();
   }
-  /* порядок: гарантируем полноту */
   const known = new Set(state.manualOrder);
   state.tx.forEach(t => { if (!known.has(t.id)) state.manualOrder.unshift(t.id); });
+
+  updateSoundBtn();
+  $('welcome').hidden = state.welcomeSeen;
+  const initPage = ['home', 'transactions', 'analytics'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
+  setPage(initPage, { pushHash: false });
+  renderAll();
+}
+
+/* ───────────────────────── инициализация ───────────────────────── */
+async function init() {
+  [txModal, viewModal, prdModal].forEach(patchDialog);
 
   /* статические опции категорий */
   const catSel = $('cat-filter');
@@ -1539,12 +1692,18 @@ function init() {
   catSel.appendChild(ogE); catSel.appendChild(ogI);
 
   bind();
-  updateSoundBtn();
   $('year').textContent = new Date().getFullYear();
-  $('welcome').hidden = state.welcomeSeen;
-  const initPage = ['home', 'transactions', 'analytics'].includes(location.hash.slice(1)) ? location.hash.slice(1) : 'home';
-  setPage(initPage, { pushHash: false });
-  renderAll();
+
+  if (USE_API) {
+    const user = await fetchCurrentUser();
+    if (user) {
+      await enterApp(user);
+    } else {
+      showAuthScreen('login');
+    }
+  } else {
+    await enterApp(null);
+  }
 
   requestAnimationFrame(() => document.body.classList.add('ready'));
   setTimeout(() => txList.classList.remove('boot'), 900);
